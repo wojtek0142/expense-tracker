@@ -67,6 +67,9 @@ dependencies {
     // Google ML Kit Text Recognition (OCR na telefonie)
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 
+    // Coil dla podglądu zdjęć
+    implementation("io.coil-kt:coil-compose:2.6.0")
+
     // OkHttp
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 

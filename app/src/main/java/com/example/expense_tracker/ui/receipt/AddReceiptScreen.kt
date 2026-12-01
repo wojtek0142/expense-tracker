@@ -28,11 +28,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,11 +55,20 @@ import java.io.File
 
 @Composable
 fun AddReceiptScreen(
-    viewModel: AddReceiptViewModel = hiltViewModel()
+    viewModel: AddReceiptViewModel = hiltViewModel(),
+    onReceiptRecognized: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    // Odczyt zakończony → ekran weryfikacji listy wydatków
+    LaunchedEffect(uiState.navigateToReview) {
+        if (uiState.navigateToReview) {
+            viewModel.onNavigatedToReview()
+            onReceiptRecognized()
+        }
+    }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -120,23 +131,60 @@ fun AddReceiptScreen(
                         contentScale = ContentScale.Crop
                     )
 
-                    Text(
-                        text = uiState.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center
-                    )
+                    if (uiState.isProcessing) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Text(
+                                text = "Odczytuję paragon…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = uiState.error ?: uiState.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (uiState.error != null) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    // Zatwierdzenie zdjęcia → OCR i lista wydatków
+                    Button(
+                        onClick = { viewModel.processReceipt() },
+                        enabled = !uiState.isProcessing,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DocumentScanner,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text("Odczytaj paragon", fontWeight = FontWeight.Bold)
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Button(
+                        OutlinedButton(
                             onClick = {
                                 val uri = createTempPictureUri(context)
                                 tempCameraUri = uri
                                 cameraLauncher.launch(uri)
                             },
+                            enabled = !uiState.isProcessing,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
                         ) {
@@ -151,6 +199,7 @@ fun AddReceiptScreen(
 
                         OutlinedButton(
                             onClick = { viewModel.clearSelectedImage() },
+                            enabled = !uiState.isProcessing,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
                         ) {

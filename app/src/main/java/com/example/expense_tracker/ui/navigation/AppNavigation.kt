@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -26,6 +27,8 @@ import com.example.expense_tracker.ui.history.HistoryViewModel
 import com.example.expense_tracker.ui.main.MainScreen
 import com.example.expense_tracker.ui.main.MainViewModel
 import com.example.expense_tracker.ui.receipt.AddReceiptScreen
+import com.example.expense_tracker.ui.receipt.ReceiptReviewScreen
+import com.example.expense_tracker.ui.receipt.ReceiptReviewViewModel
 import com.example.expense_tracker.ui.recurring.RecurringPaymentsScreen
 import com.example.expense_tracker.ui.recurring.RecurringPaymentsViewModel
 import com.example.expense_tracker.ui.reports.AllCategoriesScreen
@@ -102,7 +105,25 @@ fun AppNavigation() {
                 )
             }
             composable(Destination.AddReceipt.route) {
-                AddReceiptScreen()
+                AddReceiptScreen(
+                    onReceiptRecognized = {
+                        navController.navigate("receipt_review")
+                    }
+                )
+            }
+            composable("receipt_review") {
+                val receiptReviewViewModel: ReceiptReviewViewModel = hiltViewModel()
+                ReceiptReviewScreen(
+                    viewModel = receiptReviewViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onSaved = {
+                        // Po zapisie: ekran główny, skaner i weryfikacja zdjęte ze stosu
+                        navController.navigate(Destination.Main.route) {
+                            popUpTo(navController.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
             composable(Destination.AddExpense.route) {
                 val addExpenseViewModel: AddExpenseViewModel = hiltViewModel()

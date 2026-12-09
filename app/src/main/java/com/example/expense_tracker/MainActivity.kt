@@ -15,12 +15,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import com.example.expense_tracker.BuildConfig
+import com.example.expense_tracker.data.sync.SyncRepository
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var sessionManager: SessionManager
     @Inject lateinit var userRepository: UserRepository   // <-- DODANE
+    @Inject lateinit var syncRepository: SyncRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +52,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+        // Zalogowany użytkownik: synchronizacja z serwerem w tle (bez serwera aplikacja działa offline)
+        lifecycleScope.launch { syncRepository.syncIfLoggedIn() }
 
         setContent {
             ExpensetrackerTheme {

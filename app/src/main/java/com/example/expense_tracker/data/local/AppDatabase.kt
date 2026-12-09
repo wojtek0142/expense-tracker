@@ -6,6 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.expense_tracker.data.local.dao.AppDao
 import com.example.expense_tracker.data.local.dao.RecurringPaymentDao
+import com.example.expense_tracker.data.local.dao.SyncDao
 import com.example.expense_tracker.data.local.entity.BudgetEntity
 import com.example.expense_tracker.data.local.entity.CategoryEntity
 import com.example.expense_tracker.data.local.entity.ExpenseEntity
@@ -30,6 +31,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
 
     abstract fun recurringPaymentDao(): RecurringPaymentDao
+
+    // Sam DAO bez nowych tabel – nie zmienia schematu, więc nie wymaga migracji
+    abstract fun syncDao(): SyncDao
 
     companion object {
         // v1 -> v2: nowa tabela opłat cyklicznych (istniejące dane zostają)

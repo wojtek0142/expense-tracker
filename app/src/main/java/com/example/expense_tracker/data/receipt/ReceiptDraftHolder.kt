@@ -10,7 +10,9 @@ import javax.inject.Singleton
 /** Odczytany paragon + zdjęcie, z którego pochodzi. */
 data class ReceiptDraft(
     val imageUri: Uri,
-    val receipt: ParsedReceipt
+    val receipt: ParsedReceipt,
+    /** Informacja dla użytkownika, np. dlaczego AI nie zostało użyte. */
+    val aiNote: String? = null
 )
 
 /**

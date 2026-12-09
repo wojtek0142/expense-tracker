@@ -119,7 +119,6 @@ fun ExpensetrackerTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
-    colorScheme = DarkColorScheme // usunac zeby miec 2 style a wyzej dac val
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,

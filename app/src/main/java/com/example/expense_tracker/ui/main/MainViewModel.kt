@@ -292,9 +292,10 @@ class MainViewModel @Inject constructor(
         val formattedDate = dateFormat.format(calendar.time)
             .uppercase(locale)
 
-        // Nazwa miesiąca (np. "LISTOPAD")
+        // Nazwa miesiąca w mianowniku (np. "GRUDZIEŃ").
+        // LONG_STANDALONE = forma samodzielna; zwykłe LONG daje dopełniacz ("grudnia")
         val month = calendar
-            .getDisplayName(Calendar.MONTH, Calendar.LONG, locale)
+            .getDisplayName(Calendar.MONTH, Calendar.LONG_STANDALONE, locale)
             .uppercase(locale)
 
         // Poprzedni miesiąc
@@ -302,7 +303,7 @@ class MainViewModel @Inject constructor(
             add(Calendar.MONTH, -1)
         }
         val previousMonth = previousCalendar
-            .getDisplayName(Calendar.MONTH, Calendar.LONG, locale)
+            .getDisplayName(Calendar.MONTH, Calendar.LONG_STANDALONE, locale)
             .uppercase(locale)
 
         _uiState.update {

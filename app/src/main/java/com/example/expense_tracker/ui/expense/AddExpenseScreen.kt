@@ -143,7 +143,8 @@ fun AddExpenseScreen(
                     InputLabel("Data")
                     Box {
                         CustomTextField(
-                            value = uiState.date,
+                            value = if (uiState.useCurrentTime) "Teraz"
+                            else formatDay(uiState.selectedDate),
                             onValueChange = {},
                             readOnly = true,
                             trailingIcon = Icons.Default.CalendarToday
@@ -165,6 +166,38 @@ fun AddExpenseScreen(
                         categories = uiState.availableCategories,
                         onOptionSelected = viewModel::onCategorySelected,
                         onTextChange = viewModel::onCategoryTextChange
+                    )
+                }
+            }
+
+            // Dzisiejsza data z godziną (do sekundy) zamiast dnia z kalendarza
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { viewModel.onUseCurrentTimeChange(!uiState.useCurrentTime) }
+                    .padding(end = 8.dp)
+            ) {
+                Checkbox(
+                    checked = uiState.useCurrentTime,
+                    onCheckedChange = viewModel::onUseCurrentTimeChange
+                )
+                Column {
+                    Text(
+                        text = "Dzisiejsza data (teraz)",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (uiState.useCurrentTime) {
+                            "Wydatek dostanie datę i godzinę dodania, co do sekundy"
+                        } else {
+                            "Zostanie zapisana data wybrana w kalendarzu: ${formatDay(uiState.selectedDate)}"
+                        },
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -247,6 +280,11 @@ fun AddExpenseScreen(
                                 },
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Text(
+                                text = expense.dateLabel,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
 
                         IconButton(
@@ -310,8 +348,7 @@ fun AddExpenseScreen(
     }
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = parseDateToMillis(uiState.date)
-                ?: System.currentTimeMillis()
+            initialSelectedDateMillis = localDayToUtc(uiState.selectedDate)
         )
 
         DatePickerDialog(
@@ -320,7 +357,7 @@ fun AddExpenseScreen(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            viewModel.onDateChange(millisToDisplayDate(millis))
+                            viewModel.onDateChange(utcToLocalDay(millis))
                         }
                         showDatePicker = false
                     }
@@ -694,17 +731,22 @@ fun CategorySelector(
     }
 }
 
-private fun parseDateToMillis(date: String): Long? = runCatching {
-    val sdf = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
-        isLenient = false
-    }
-    sdf.parse(date)?.time
-}.getOrNull()
+private fun formatDay(millis: Long): String =
+    SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date(millis))
 
-private fun millisToDisplayDate(millis: Long): String {
-    val sdf = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
-    }
-    return sdf.format(Date(millis))
+// DatePicker operuje na północy UTC – przeliczamy na lokalny dzień i z powrotem
+private fun localDayToUtc(localMillis: Long): Long {
+    val local = Calendar.getInstance().apply { timeInMillis = localMillis }
+    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
+}
+
+private fun utcToLocalDay(utcMillis: Long): Long {
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
+    return Calendar.getInstance().apply {
+        clear()
+        set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
 }

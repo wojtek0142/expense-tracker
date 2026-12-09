@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.example.expense_tracker.data.local.AppDatabase
 import com.example.expense_tracker.data.local.dao.AppDao
 import com.example.expense_tracker.data.local.dao.RecurringPaymentDao
+import com.example.expense_tracker.data.local.dao.SyncDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -44,5 +45,13 @@ object DatabaseModule {
         database: AppDatabase
     ): RecurringPaymentDao {
         return database.recurringPaymentDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideSyncDao(
+        database: AppDatabase
+    ): SyncDao {
+        return database.syncDao()
     }
 }

@@ -16,6 +16,8 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.expense_tracker.ui.auth.LoginScreen
+import com.example.expense_tracker.ui.auth.LoginViewModel
 import com.example.expense_tracker.ui.category.CategoryManagementScreen
 import com.example.expense_tracker.ui.category.CategoryManagementViewModel
 import com.example.expense_tracker.ui.expense.AddExpenseScreen
@@ -82,9 +84,6 @@ fun AppNavigation() {
                 MainScreen(
                     viewModel = mainViewModel,
                     contentPadding = innerPadding,
-                    onManageCategoriesClick = {
-                        navController.navigate("categories_management")
-                    },
                     onExpenseClick = { expenseId ->
                         navController.navigate("edit_expense/$expenseId")
                     },
@@ -192,7 +191,22 @@ fun AppNavigation() {
                 )
             }
             composable(Destination.Settings.route) {
-                SettingsScreen()
+                SettingsScreen(
+                    onManageCategoriesClick = {
+                        navController.navigate("categories_management")
+                    },
+                    onLoginClick = {
+                        navController.navigate("login")
+                    }
+                )
+            }
+            composable("login") {
+                val loginViewModel: LoginViewModel = hiltViewModel()
+                LoginScreen(
+                    viewModel = loginViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onLoggedIn = { navController.popBackStack() }
+                )
             }
         }
     }

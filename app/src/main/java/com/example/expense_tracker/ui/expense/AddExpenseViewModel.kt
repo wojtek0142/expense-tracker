@@ -19,7 +19,10 @@ import com.example.expense_tracker.domain.model.Category
 import com.example.expense_tracker.domain.model.Expense
 import com.example.expense_tracker.domain.model.Product
 import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import com.example.expense_tracker.domain.model.startOfDay
 import kotlinx.coroutines.flow.catch
 import com.example.expense_tracker.domain.model.CategoryOption
 // Jeden wydatek na liście podglądowej
@@ -28,13 +31,21 @@ data class PendingExpense(
     val amount: String,
     val quantity: Int = 1,
     val title: String,
-    val date: String,
+    val dateMillis: Long,            // dokładny moment wydatku zapisywany do bazy
+    val exactTime: Boolean,          // true = "teraz" (z godziną), false = wybrany dzień
     val category: String,
     val productId: String? = null,   // null → utwórz produkt
     val categoryId: String? = null   // null → utwórz/użyj "Bez kategorii"
 ) {
     val totalAmount: Double
         get() = (amount.replace(',', '.').toDoubleOrNull() ?: 0.0) * quantity
+
+    /** "09.12.2026 21:51:07" dla "teraz", "05.12.2026" dla wybranego dnia. */
+    val dateLabel: String
+        get() = SimpleDateFormat(
+            if (exactTime) "dd.MM.yyyy HH:mm:ss" else "dd.MM.yyyy",
+            Locale.getDefault()
+        ).format(Date(dateMillis))
 }
 
 // Stan ekranu
@@ -42,8 +53,9 @@ data class AddExpenseUiState(
     val amount: String = "",
     val title: String = "",
     val quantity: Int = 1,
-    val date: String = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale.getDefault())
-        .format(java.util.Date()),
+    // Data wydatku: wybrany dzień (lokalna północ) albo "teraz" z dokładnością do sekundy
+    val selectedDate: Long = startOfDay(),
+    val useCurrentTime: Boolean = true,
     val categoryId: String? = null,          // <-- NOWE: wybrana kategoria z bazy
     val availableCategories: List<CategoryOption> = emptyList(), // <-- NOWE
     val category: String = "",
@@ -79,8 +91,14 @@ class AddExpenseViewModel @Inject constructor(
         }
     }
 
-    fun onDateChange(newDate: String) {
-        _uiState.update { it.copy(date = newDate) }
+    /** Wybór dnia w kalendarzu – wyłącza tryb "teraz". */
+    fun onDateChange(millis: Long) {
+        _uiState.update { it.copy(selectedDate = startOfDay(millis), useCurrentTime = false) }
+    }
+
+    /** Zaznaczone: wydatek dostanie bieżącą datę i godzinę (do sekundy) w chwili dodania. */
+    fun onUseCurrentTimeChange(enabled: Boolean) {
+        _uiState.update { it.copy(useCurrentTime = enabled) }
     }
 
     fun onCategorySelected(option: CategoryOption) {
@@ -130,7 +148,12 @@ class AddExpenseViewModel @Inject constructor(
             amount = state.amount,          // String — zachowujemy format z przecinkiem
             quantity = state.quantity,
             title = title,
-            date = state.date,
+            dateMillis = if (state.useCurrentTime) {
+                System.currentTimeMillis()  // dzisiejsza data z godziną, minutą i sekundą
+            } else {
+                middayOf(state.selectedDate) // wybrany dzień
+            },
+            exactTime = state.useCurrentTime,
             category = state.category.ifBlank { "Bez kategorii" },
             categoryId = state.categoryId
         )
@@ -185,7 +208,6 @@ class AddExpenseViewModel @Inject constructor(
 
             try {
                 val now = System.currentTimeMillis()
-                val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.getDefault())
 
                 val expenses = state.pendingExpenses.map { pending ->
                     val productId = resolveProductId(userId, pending, now)
@@ -196,9 +218,7 @@ class AddExpenseViewModel @Inject constructor(
                         userId = userId,
                         quantity = pending.quantity.toDouble(),
                         amount = Math.round(pending.totalAmount * 100), // grosze
-                        date = runCatching {
-                            dateFormat.parse(pending.date)?.time
-                        }.getOrNull() ?: now,
+                        date = pending.dateMillis,   // data z formularza, nie moment zapisu
                         createdAt = now,
                         updatedAt = now,
                         deletedAt = null
@@ -305,3 +325,15 @@ class AddExpenseViewModel @Inject constructor(
     }
 }
 
+/**
+ * Wybrany dzień o 12:00 – bezpieczny środek dnia, żeby wydatek nie "przeskoczył"
+ * na sąsiedni dzień przy zmianie czasu czy strefy.
+ */
+private fun middayOf(dayStart: Long): Long =
+    Calendar.getInstance().apply {
+        timeInMillis = dayStart
+        set(Calendar.HOUR_OF_DAY, 12)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis

@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -32,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -141,7 +143,7 @@ fun AddReceiptScreen(
                                 strokeWidth = 2.dp
                             )
                             Text(
-                                text = "Odczytuję paragon…",
+                                text = uiState.processingText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -155,6 +157,14 @@ fun AddReceiptScreen(
                             textAlign = TextAlign.Center
                         )
                     }
+
+                    // AI: poprawianie nazw produktów – tylko dla zalogowanych
+                    AiToggleRow(
+                        isLoggedIn = uiState.isLoggedIn,
+                        enabled = uiState.aiEnabled,
+                        processing = uiState.isProcessing,
+                        onChange = viewModel::onAiEnabledChange
+                    )
 
                     // Zatwierdzenie zdjęcia → OCR i lista wydatków
                     Button(
@@ -282,5 +292,49 @@ fun AddReceiptScreen(
                 Text("Wybierz z galerii", fontWeight = FontWeight.Bold)
             }
         }
+    }
+}
+
+/** Przełącznik "Popraw nazwy przez AI". Niezalogowany użytkownik widzi go wyłączonego z podpowiedzią. */
+@Composable
+private fun AiToggleRow(
+    isLoggedIn: Boolean,
+    enabled: Boolean,
+    processing: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.AutoAwesome,
+            contentDescription = null,
+            tint = if (isLoggedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.size(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Popraw nazwy przez AI",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = if (isLoggedIn) "Tekst paragonu (bez zdjęcia) zostanie wysłany na serwer"
+                else "Zaloguj się w Ustawieniach, aby użyć AI",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(
+            checked = isLoggedIn && enabled,
+            onCheckedChange = onChange,
+            enabled = isLoggedIn && !processing
+        )
     }
 }

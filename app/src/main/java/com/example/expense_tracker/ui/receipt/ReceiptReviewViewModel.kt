@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -34,7 +35,9 @@ data class ReceiptItemDraft(
     val amount: String = "",                 // kwota ŁĄCZNA pozycji, np. "6,98"
     val categoryId: String? = null,
     val categoryName: String = "",
-    val categoryFromHistory: Boolean = false // kategoria podpowiedziana z wcześniejszych zakupów
+    val categoryFromHistory: Boolean = false, // kategoria podpowiedziana z wcześniejszych zakupów
+    val categoryFromAi: Boolean = false,      // kategoria podpowiedziana przez AI
+    val rawName: String? = null               // oryginalny tekst z paragonu (gdy nazwę poprawiło AI)
 ) {
     val amountValue: Double? get() = amount.replace(',', '.').toDoubleOrNull()
     val quantityValue: Double? get() = quantity.replace(',', '.').toDoubleOrNull()
@@ -53,6 +56,8 @@ data class ReceiptReviewUiState(
     val categories: List<CategoryOption> = emptyList(),
     val receiptTotal: Double? = null,       // "SUMA PLN" odczytana z paragonu
     val rawText: List<String> = emptyList(),
+    val aiModel: String? = null,            // != null -> listę poprawiło AI
+    val aiNote: String? = null,             // np. "AI niedostępne – użyto odczytu lokalnego"
     val showInvalid: Boolean = false,       // po próbie zapisu podświetl błędne pozycje
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
@@ -123,7 +128,12 @@ class ReceiptReviewViewModel @Inject constructor(
 
     fun onItemCategorySelected(id: String, option: CategoryOption) =
         updateItem(id) {
-            it.copy(categoryId = option.id, categoryName = option.name, categoryFromHistory = false)
+            it.copy(
+                categoryId = option.id,
+                categoryName = option.name,
+                categoryFromHistory = false,
+                categoryFromAi = false
+            )
         }
 
     fun removeItem(id: String) {
@@ -314,7 +324,12 @@ class ReceiptReviewViewModel @Inject constructor(
             val receipt = draft.receipt
             val userId = sessionManager.getUserId()
 
-            val items = receipt.items.map { parsed -> parsed.toDraft(userId) }
+            // Kategorie użytkownika – do dopasowania podpowiedzi AI po nazwie
+            val categories = userId?.let {
+                runCatching { categoryRepository.observeCategoriesOrderedByUsage(it).first() }.getOrNull()
+            }.orEmpty()
+
+            val items = receipt.items.map { parsed -> parsed.toDraft(userId, categories) }
 
             _uiState.update {
                 it.copy(
@@ -324,26 +339,41 @@ class ReceiptReviewViewModel @Inject constructor(
                     items = items,
                     receiptTotal = receipt.total,
                     rawText = receipt.rawLines,
+                    aiModel = receipt.aiModel,
+                    aiNote = draft.aiNote,
                     isLoading = false
                 )
             }
         }
     }
 
-    // Podpowiedź kategorii: ten sam produkt kupiony wcześniej → jego kategoria
-    private suspend fun ParsedReceiptItem.toDraft(userId: String?): ReceiptItemDraft {
+    /**
+     * Podpowiedź kategorii:
+     *  1. ten sam produkt kupiony wcześniej -> jego kategoria (najpewniejsze),
+     *  2. inaczej kategoria zaproponowana przez AI, jeśli istnieje na liście użytkownika.
+     */
+    private suspend fun ParsedReceiptItem.toDraft(
+        userId: String?,
+        categories: List<CategoryOption>
+    ): ReceiptItemDraft {
         val product = userId?.let {
             runCatching { productRepository.findProductByName(it, name.lowercase(Locale.getDefault())) }.getOrNull()
         }
         val category = product?.let { runCatching { categoryRepository.getCategoryById(it.categoryId) }.getOrNull() }
 
+        val aiCategory = if (category == null && suggestedCategory != null) {
+            categories.firstOrNull { it.name.equals(suggestedCategory, ignoreCase = true) && it.id != null }
+        } else null
+
         return ReceiptItemDraft(
             name = name,
             quantity = formatQuantity(quantity),
             amount = "%.2f".format(locale, totalPrice),
-            categoryId = category?.id,
-            categoryName = category?.name.orEmpty(),
-            categoryFromHistory = category != null
+            categoryId = category?.id ?: aiCategory?.id,
+            categoryName = category?.name ?: aiCategory?.name.orEmpty(),
+            categoryFromHistory = category != null,
+            categoryFromAi = aiCategory != null,
+            rawName = rawName?.takeIf { !it.equals(name, ignoreCase = true) }
         )
     }
 

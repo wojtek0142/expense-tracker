@@ -1,4 +1,3 @@
-
 package com.example.expense_tracker.data.local.dao
 
 import androidx.room.Dao
@@ -310,7 +309,7 @@ interface AppDao {
     ): Flow<Double?>
 
     // zwraca ilosc wydatkow
-        @Query("""
+    @Query("""
         SELECT COUNT(*) FROM expenses
         WHERE user_id = :userId
           AND date >= :startDate
@@ -597,14 +596,18 @@ interface AppDao {
         userId: String
     ): Flow<List<BudgetEntity>>
 
+    // Miękkie usunięcie (deletedAt) – dzięki temu usunięcie trafia na serwer przy synchronizacji
     @Query("""
-        DELETE FROM budgets
+        UPDATE budgets
+        SET deletedAt = :deletedAt,
+            updatedAt = :deletedAt
         WHERE user_id = :userId
           AND month = :month
     """)
     suspend fun deleteBudget(
         userId: String,
-        month: String
+        month: String,
+        deletedAt: Long
     )
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(expenses: List<ExpenseEntity>)

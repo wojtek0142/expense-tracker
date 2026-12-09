@@ -8,7 +8,9 @@ data class ParsedReceiptItem(
     val name: String,
     val quantity: Double,
     val unitPrice: Double?,
-    val totalPrice: Double
+    val totalPrice: Double,
+    val rawName: String? = null,          // oryginalny tekst z paragonu (gdy nazwę poprawiło AI)
+    val suggestedCategory: String? = null // kategoria podpowiedziana przez AI
 )
 
 data class ParsedReceipt(
@@ -16,7 +18,8 @@ data class ParsedReceipt(
     val date: Long?,            // ms, lokalna północ dnia zakupu; null gdy nie odczytano
     val items: List<ParsedReceiptItem>,
     val total: Double?,         // "SUMA PLN" z paragonu – do porównania z sumą pozycji
-    val rawLines: List<String>  // surowy tekst (podgląd / diagnostyka)
+    val rawLines: List<String>, // surowy tekst (podgląd / diagnostyka)
+    val aiModel: String? = null  // null = odczyt lokalnym parserem, inaczej model AI, który poprawił listę
 ) {
     val itemsTotal: Double get() = items.sumOf { it.totalPrice }
 }

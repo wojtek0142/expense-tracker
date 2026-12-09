@@ -44,7 +44,7 @@ data class SettingsUiState(
         fun currentMonthLabel(): String {
             val cal = Calendar.getInstance()
             val locale = Locale("pl", "PL")
-            val monthName = cal.getDisplayName(Calendar.MONTH, Calendar.LONG, locale)
+            val monthName = cal.getDisplayName(Calendar.MONTH, Calendar.LONG_STANDALONE, locale)
                 .uppercase(locale)
             return "$monthName ${cal.get(Calendar.YEAR)}"
         }
@@ -168,7 +168,8 @@ class SettingViewModel @Inject constructor(
                     budgetRepository.updateBudget(
                         existing.copy(
                             amount = amountGrosze,
-                            updatedAt = now
+                            updatedAt = now,
+                            deletedAt = null   // budżet mógł być wcześniej usunięty (miękko)
                         )
                     )
                 } else {
@@ -226,7 +227,7 @@ class SettingViewModel @Inject constructor(
                 set(year, month, 1)
             }
             val locale = Locale("pl", "PL")
-            val name = cal.getDisplayName(Calendar.MONTH, Calendar.LONG, locale)
+            val name = cal.getDisplayName(Calendar.MONTH, Calendar.LONG_STANDALONE, locale)
                 .uppercase(locale)
             "$name $year"
         }.getOrDefault(monthKey)

@@ -37,6 +37,7 @@ class BudgetRepository @Inject constructor(
         userId: String,
         month: String
     ) {
-        appDao.deleteBudget(userId, month)
+        // miękkie usunięcie – trafi na serwer przy synchronizacji
+        appDao.deleteBudget(userId, month, System.currentTimeMillis())
     }
 }

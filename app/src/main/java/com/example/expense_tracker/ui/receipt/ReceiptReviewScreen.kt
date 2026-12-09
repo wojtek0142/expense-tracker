@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -160,6 +161,10 @@ fun ReceiptReviewScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (state.aiModel != null || state.aiNote != null) {
+                    item(key = "ai_banner") { AiBanner(aiModel = state.aiModel, note = state.aiNote) }
+                }
+
                 item(key = "summary") {
                     ReceiptSummaryCard(
                         storeName = state.storeName,
@@ -503,6 +508,9 @@ private fun ReceiptItemCard(
                     label = { Text("Nazwa") },
                     singleLine = true,
                     isError = highlightInvalid && item.name.isBlank(),
+                    supportingText = if (item.rawName != null) {
+                        { Text("Na paragonie: ${item.rawName}") }
+                    } else null,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onRemove) {
@@ -537,6 +545,7 @@ private fun ReceiptItemCard(
             CategoryPicker(
                 selectedName = item.categoryName,
                 fromHistory = item.categoryFromHistory,
+                fromAi = item.categoryFromAi,
                 categories = categories,
                 onSelected = onCategorySelected,
                 modifier = Modifier.padding(end = 8.dp)
@@ -550,6 +559,7 @@ private fun CategoryPicker(
     selectedName: String,
     fromHistory: Boolean,
     categories: List<CategoryOption>,
+    fromAi: Boolean = false,
     onSelected: (CategoryOption) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -563,10 +573,11 @@ private fun CategoryPicker(
                 .clickable { expanded = true }
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            if (fromHistory) {
+            if (fromHistory || fromAi) {
                 Icon(
-                    Icons.Default.History,
-                    contentDescription = "Kategoria z wcześniejszych zakupów",
+                    if (fromHistory) Icons.Default.History else Icons.Default.AutoAwesome,
+                    contentDescription = if (fromHistory) "Kategoria z wcześniejszych zakupów"
+                    else "Kategoria podpowiedziana przez AI",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
@@ -728,4 +739,44 @@ private fun utcToLocalDay(utcMillis: Long): Long {
         clear()
         set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
     }.timeInMillis
+}
+
+/** Informacja, czy listę poprawiło AI, albo dlaczego AI nie zostało użyte. */
+@Composable
+private fun AiBanner(aiModel: String?, note: String?) {
+    val usedAi = aiModel != null
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (usedAi) MaterialTheme.colorScheme.tertiaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (usedAi) Icons.Default.AutoAwesome else Icons.Default.Warning,
+                contentDescription = null,
+                tint = if (usedAi) MaterialTheme.colorScheme.onTertiaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = if (usedAi) "Nazwy poprawione przez AI" else "AI nie zostało użyte",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                )
+                Text(
+                    text = note ?: "Sprawdź pozycje – pod nazwą widać oryginalny tekst z paragonu.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
 }

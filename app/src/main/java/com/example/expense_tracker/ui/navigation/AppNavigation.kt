@@ -32,6 +32,8 @@ import com.example.expense_tracker.ui.receipt.ReceiptReviewViewModel
 import com.example.expense_tracker.ui.recurring.RecurringPaymentsScreen
 import com.example.expense_tracker.ui.recurring.RecurringPaymentsViewModel
 import com.example.expense_tracker.ui.reports.AllCategoriesScreen
+import com.example.expense_tracker.ui.reports.CategoryExpensesScreen
+import com.example.expense_tracker.ui.reports.CategoryExpensesViewModel
 import com.example.expense_tracker.ui.reports.ReportsScreen
 import com.example.expense_tracker.ui.reports.ReportsViewModel
 import com.example.expense_tracker.ui.settings.SettingsScreen
@@ -161,6 +163,9 @@ fun AppNavigation() {
                     viewModel = reportsViewModel,
                     onSeeAllCategoriesClick = {
                         navController.navigate("all_categories")
+                    },
+                    onCategoryClick = { categoryName ->
+                        navController.navigate("category_expenses/$categoryName")
                     }
                 )
             }
@@ -170,6 +175,19 @@ fun AppNavigation() {
                     viewModel = reportsViewModel,
                     onBackClick = {
                         navController.popBackStack()
+                    },
+                    onCategoryClick = { categoryName ->
+                        navController.navigate("category_expenses/$categoryName")
+                    }
+                )
+            }
+            composable("category_expenses/{categoryName}") {
+                val categoryExpensesViewModel: CategoryExpensesViewModel = hiltViewModel()
+                CategoryExpensesScreen(
+                    viewModel = categoryExpensesViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onExpenseClick = { expenseId ->
+                        navController.navigate("edit_expense/$expenseId")
                     }
                 )
             }

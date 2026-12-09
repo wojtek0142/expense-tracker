@@ -62,6 +62,7 @@ interface AppDao {
     @Query("""
     SELECT c.id AS id,
            c.name AS name,
+           c.iconName AS iconName,
            c.is_builtin AS isBuiltin,
            COUNT(e.id) AS usageCount
     FROM categories c
@@ -69,7 +70,7 @@ interface AppDao {
     LEFT JOIN expenses e ON e.product_id = p.id AND e.deletedAt IS NULL AND e.user_id = :userId
     WHERE (c.user_id IS NULL OR c.user_id = :userId)
       AND c.deletedAt IS NULL
-    GROUP BY c.id, c.name, c.is_builtin
+    GROUP BY c.id, c.name, c.iconName, c.is_builtin
     ORDER BY usageCount DESC, c.name ASC
 """)
     fun observeCategoriesOrderedByUsage(userId: String): Flow<List<CategoryWithUsage>>
@@ -238,6 +239,28 @@ interface AppDao {
     fun observeRecentExpensesWithProductAndCategory(
         userId: String,
         limit: Int
+    ): Flow<List<RecentExpenseRow>>
+
+    @Query("""
+    SELECT e.id AS id,
+           p.name AS productName,
+           c.name AS categoryName,
+           e.amount AS amount,
+           e.date AS date,
+           e.quantity AS quantity
+    FROM expenses e
+    INNER JOIN products p ON p.id = e.product_id
+    INNER JOIN categories c ON c.id = p.category_id
+    WHERE e.user_id = :userId
+      AND c.name = :categoryName
+      AND e.deletedAt IS NULL
+      AND p.deletedAt IS NULL
+      AND c.deletedAt IS NULL
+    ORDER BY e.date DESC
+""")
+    fun observeExpensesByCategoryName(
+        userId: String,
+        categoryName: String
     ): Flow<List<RecentExpenseRow>>
 
     @Query("""
@@ -605,6 +628,7 @@ data class CategoryTotal(
 data class CategoryWithUsage(
     val id: String,
     val name: String,
+    val iconName: String = "category",
     val isBuiltin: Boolean,
     val usageCount: Int
 )

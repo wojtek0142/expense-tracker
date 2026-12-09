@@ -168,6 +168,13 @@ class ExpenseRepository @Inject constructor(
         appDao.observeRecentExpensesWithProductAndCategory(userId, limit)
             .map { rows -> rows.map { it.toTransaction() } }
 
+    fun observeExpensesByCategoryName(
+        userId: String,
+        categoryName: String
+    ): Flow<List<Transaction>> =
+        appDao.observeExpensesByCategoryName(userId, categoryName)
+            .map { rows -> rows.map { it.toTransaction() } }
+
 }
 
 private fun monthRange(year: Int, month: Int): Pair<Long, Long> {

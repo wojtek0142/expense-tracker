@@ -22,7 +22,7 @@ import com.example.expense_tracker.data.local.entity.UserEntity
         BudgetEntity::class,
         RecurringPaymentEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -61,6 +61,13 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_recurring_payments_user_id` ON `recurring_payments` (`user_id`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_recurring_payments_category_id` ON `recurring_payments` (`category_id`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_recurring_payments_next_due_date` ON `recurring_payments` (`next_due_date`)")
+            }
+        }
+
+        // v2 -> v3: nowa kolumna iconName w tabeli categories
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `categories` ADD COLUMN `iconName` TEXT NOT NULL DEFAULT 'category'")
             }
         }
     }

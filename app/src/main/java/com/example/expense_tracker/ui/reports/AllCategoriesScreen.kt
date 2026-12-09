@@ -1,6 +1,7 @@
 package com.example.expense_tracker.ui.reports
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,8 @@ import java.util.Locale
 @Composable
 fun AllCategoriesScreen(
     viewModel: ReportsViewModel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onCategoryClick: (String) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -83,16 +85,24 @@ fun AllCategoriesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(state.categories) { category ->
-                CategoryCardItem(category = category)
+                CategoryCardItem(
+                    category = category,
+                    onCategoryClick = onCategoryClick
+                )
             }
         }
     }
 }
 
 @Composable
-private fun CategoryCardItem(category: CategoryReport) {
+private fun CategoryCardItem(
+    category: CategoryReport,
+    onCategoryClick: (String) -> Unit = {}
+) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCategoryClick(category.name) },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh

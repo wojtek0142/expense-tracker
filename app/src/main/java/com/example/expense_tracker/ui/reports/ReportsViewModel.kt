@@ -178,20 +178,29 @@ class ReportsViewModel @Inject constructor(
         }
     }
 
+    private val categoryPalette = listOf(
+        Color(0xFF006A60), // Teal
+        Color(0xFF855318), // Amber / Brown
+        Color(0xFF1565C0), // Blue
+        Color(0xFF006874), // Cyan
+        Color(0xFF6750A4), // Purple
+        Color(0xFFB3261E), // Red
+        Color(0xFF2E7D32), // Dark Green
+        Color(0xFFAD1457), // Pink
+        Color(0xFFE65100), // Orange
+        Color(0xFF6A1B9A), // Deep Purple
+        Color(0xFF00838F), // Dark Cyan
+        Color(0xFF283593)  // Indigo
+    )
+
     private fun getCategoryColor(name: String, index: Int): Color {
         val lowercase = name.lowercase()
         return when {
-            "jedzen" in lowercase || "gastronomia" in lowercase -> Color(0xFF004D40)
-            "mieszkan" in lowercase || "media" in lowercase -> Color(0xFF795548)
-            "transport" in lowercase || "paliwo" in lowercase -> Color(0xFF546E7A)
-            "zakup" in lowercase || "sklep" in lowercase -> Color(0xFF00838F)
-            else -> {
-                val palette = listOf(
-                    Color(0xFF004D40), Color(0xFF795548), Color(0xFF546E7A),
-                    Color(0xFF00838F), Color(0xFF673AB7), Color(0xFFE91E63)
-                )
-                palette[index % palette.size]
-            }
+            "jedzen" in lowercase || "gastronomia" in lowercase -> Color(0xFF006A60) // Teal
+            "mieszkan" in lowercase || "media" in lowercase -> Color(0xFF855318) // Brown
+            "transport" in lowercase || "paliwo" in lowercase -> Color(0xFF1565C0) // Blue
+            "zakup" in lowercase || "sklep" in lowercase -> Color(0xFF006874) // Cyan
+            else -> categoryPalette[(index + 4) % categoryPalette.size]
         }
     }
 

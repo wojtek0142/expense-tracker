@@ -23,6 +23,8 @@ data class CategoryEntity(
 
     val name: String,
 
+    val iconName: String = "category",
+
     val is_builtin: Boolean = false,
 
     // null dla kategorii wbudowanych

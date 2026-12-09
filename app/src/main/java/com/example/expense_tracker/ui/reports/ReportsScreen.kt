@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -60,14 +59,16 @@ import java.util.Locale
 @Composable
 fun ReportsScreen(
     viewModel: ReportsViewModel = hiltViewModel(),
-    onSeeAllCategoriesClick: () -> Unit = {}
+    onSeeAllCategoriesClick: () -> Unit = {},
+    onCategoryClick: (String) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
     ReportsContent(
         state = state,
         onTimeFilterSelected = { filter -> viewModel.onTimeFilterSelected(filter) },
         onCustomDateRangeSelected = { start, end -> viewModel.onCustomDateRangeSelected(start, end) },
-        onSeeAllCategoriesClick = onSeeAllCategoriesClick
+        onSeeAllCategoriesClick = onSeeAllCategoriesClick,
+        onCategoryClick = onCategoryClick
     )
 }
 
@@ -77,7 +78,8 @@ private fun ReportsContent(
     state: ReportsUiState,
     onTimeFilterSelected: (TimeFilter) -> Unit = {},
     onCustomDateRangeSelected: (Long?, Long?) -> Unit = { _, _ -> },
-    onSeeAllCategoriesClick: () -> Unit = {}
+    onSeeAllCategoriesClick: () -> Unit = {},
+    onCategoryClick: (String) -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
     var showFilterMenu by remember { mutableStateOf(false) }
@@ -247,21 +249,12 @@ private fun ReportsContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Struktura wydatków",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = "Informacja",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    Text(
+                        text = "Struktura wydatków",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
                     Box(
                         modifier = Modifier
@@ -270,7 +263,7 @@ private fun ReportsContent(
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "${state.totalCategoriesCount} kategorii",
+                            text = "Liczba kategorii: ${state.totalCategoriesCount}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -332,7 +325,7 @@ private fun ReportsContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         firstColumnCategories.forEach { category ->
-                            LegendItem(category)
+                            LegendItem(category, onCategoryClick = onCategoryClick)
                         }
                     }
                     Column(
@@ -340,7 +333,7 @@ private fun ReportsContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         secondColumnCategories.forEach { category ->
-                            LegendItem(category)
+                            LegendItem(category, onCategoryClick = onCategoryClick)
                         }
                     }
                 }
@@ -386,16 +379,21 @@ private fun ReportsContent(
             }
 
             state.categories.take(3).forEach { category ->
-                TopCategoryItem(category)
+                TopCategoryItem(category, onCategoryClick = onCategoryClick)
             }
         }
     }
 }
 
 @Composable
-private fun TopCategoryItem(category: CategoryReport) {
+private fun TopCategoryItem(
+    category: CategoryReport,
+    onCategoryClick: (String) -> Unit = {}
+) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCategoryClick(category.name) },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -486,12 +484,16 @@ private fun TopCategoryItem(category: CategoryReport) {
 }
 
 @Composable
-private fun LegendItem(category: CategoryReport) {
+private fun LegendItem(
+    category: CategoryReport,
+    onCategoryClick: (String) -> Unit = {}
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable { onCategoryClick(category.name) }
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Row(

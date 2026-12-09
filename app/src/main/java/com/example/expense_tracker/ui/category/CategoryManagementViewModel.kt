@@ -18,6 +18,7 @@ import javax.inject.Inject
 
 data class CategoryManagementUiState(
     val newCategoryName: String = "",
+    val selectedIconName: String = "category",
     val categories: List<CategoryOption> = emptyList(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -43,6 +44,15 @@ class CategoryManagementViewModel @Inject constructor(
                 newCategoryName = newName,
                 errorMessage = null,
                 successMessage = null
+            )
+        }
+    }
+
+    fun onIconSelected(iconName: String) {
+        _uiState.update {
+            it.copy(
+                selectedIconName = iconName,
+                errorMessage = null
             )
         }
     }
@@ -81,6 +91,7 @@ class CategoryManagementViewModel @Inject constructor(
                 val newCat = Category(
                     id = UUID.randomUUID().toString(),
                     name = name,
+                    iconName = _uiState.value.selectedIconName,
                     isBuiltin = false,
                     userId = userId,
                     createdAt = now,
@@ -94,6 +105,7 @@ class CategoryManagementViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         newCategoryName = "",
+                        selectedIconName = "category",
                         successMessage = "Dodano kategorię \"$name\"",
                         errorMessage = null
                     )

@@ -34,6 +34,7 @@ class CategoryRepository @Inject constructor(
                 CategoryOption(
                     id = it.id,
                     name = it.name,
+                    iconName = it.iconName,
                     usageCount = it.usageCount,
                     isBuiltin = it.isBuiltin
                 )

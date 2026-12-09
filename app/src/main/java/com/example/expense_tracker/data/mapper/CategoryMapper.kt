@@ -7,6 +7,7 @@ fun CategoryEntity.toDomain(): Category {
     return Category(
         id = id,
         name = name,
+        iconName = iconName,
         isBuiltin = is_builtin,
         userId = user_id,
         createdAt = createdAt,
@@ -19,6 +20,7 @@ fun Category.toEntity(): CategoryEntity {
     return CategoryEntity(
         id = id,
         name = name,
+        iconName = iconName,
         is_builtin = isBuiltin,
         user_id = userId,
         createdAt = createdAt,

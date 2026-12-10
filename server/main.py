@@ -199,6 +199,8 @@ def enhance_receipt(body: ReceiptEnhanceIn, user=CurrentUser, conn: sqlite3.Conn
         result = ai.enhance_receipt(lines, [i.model_dump() for i in body.items], body.categories)
     except ai.AiUnavailable as e:
         raise HTTPException(503, str(e))
+    except ai.AiRateLimited as e:
+        raise HTTPException(429, str(e))  # limit dostawcy (np. darmowy Gemini) – nie liczymy użycia
     except ai.AiError as e:
         raise HTTPException(502, str(e))
 
